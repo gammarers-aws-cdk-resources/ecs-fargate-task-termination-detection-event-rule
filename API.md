@@ -470,6 +470,39 @@ Uniquely identifies this class.
 
 ## Structs <a name="Structs" id="Structs"></a>
 
+### EcsFargateTaskTerminationAlertInputOptions <a name="EcsFargateTaskTerminationAlertInputOptions" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions"></a>
+
+Options for {@link EcsFargateTaskTerminationAlertInput} presets.
+
+#### Initializer <a name="Initializer" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions.Initializer"></a>
+
+```typescript
+import { EcsFargateTaskTerminationAlertInputOptions } from 'ecs-fargate-task-termination-detection-event-rule'
+
+const ecsFargateTaskTerminationAlertInputOptions: EcsFargateTaskTerminationAlertInputOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions.property.alertMessage">alertMessage</a></code> | <code>string</code> | Heading used by the formatted alert. |
+
+---
+
+##### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions.property.alertMessage"></a>
+
+```typescript
+public readonly alertMessage: string;
+```
+
+- *Type:* string
+- *Default:* EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE
+
+Heading used by the formatted alert.
+
+---
+
 ### EcsFargateTaskTerminationDetectionEventRuleProps <a name="EcsFargateTaskTerminationDetectionEventRuleProps" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps"></a>
 
 Properties for {@link EcsFargateTaskTerminationDetectionEventRule}.
@@ -1268,7 +1301,7 @@ new EcsFargateTaskTerminationAlertInput()
 ```typescript
 import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
 
-EcsFargateTaskTerminationAlertInput.forChatbot(alertMessage?: string)
+EcsFargateTaskTerminationAlertInput.forChatbot(options?: EcsFargateTaskTerminationAlertInputOptions)
 ```
 
 Amazon Q / AWS Chatbot custom-notification JSON.
@@ -1276,11 +1309,13 @@ Amazon Q / AWS Chatbot custom-notification JSON.
 Publish this payload to an SNS topic that a Chatbot channel configuration
 already uses.
 
-###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forChatbot.parameter.alertMessage"></a>
+###### `options`<sup>Optional</sup> <a name="options" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forChatbot.parameter.options"></a>
 
-- *Type:* string
+- *Type:* <a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions">EcsFargateTaskTerminationAlertInputOptions</a>
 
-Title, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+Alert input options.
+
+Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
 
 ---
 
@@ -1289,16 +1324,18 @@ Title, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALE
 ```typescript
 import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
 
-EcsFargateTaskTerminationAlertInput.forJson(alertMessage?: string)
+EcsFargateTaskTerminationAlertInput.forJson(options?: EcsFargateTaskTerminationAlertInputOptions)
 ```
 
 JSON object for AWS Lambda and other structured targets.
 
-###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forJson.parameter.alertMessage"></a>
+###### `options`<sup>Optional</sup> <a name="options" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forJson.parameter.options"></a>
 
-- *Type:* string
+- *Type:* <a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions">EcsFargateTaskTerminationAlertInputOptions</a>
 
-Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+Alert input options.
+
+Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
 
 ---
 
@@ -1307,16 +1344,18 @@ Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_A
 ```typescript
 import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
 
-EcsFargateTaskTerminationAlertInput.forText(alertMessage?: string)
+EcsFargateTaskTerminationAlertInput.forText(options?: EcsFargateTaskTerminationAlertInputOptions)
 ```
 
 Multiline text for Amazon SNS and other string targets.
 
-###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forText.parameter.alertMessage"></a>
+###### `options`<sup>Optional</sup> <a name="options" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forText.parameter.options"></a>
 
-- *Type:* string
+- *Type:* <a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInputOptions">EcsFargateTaskTerminationAlertInputOptions</a>
 
-Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+Alert input options.
+
+Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
 
 ---
 

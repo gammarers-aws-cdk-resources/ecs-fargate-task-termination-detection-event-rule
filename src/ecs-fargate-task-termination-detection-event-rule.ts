@@ -1227,6 +1227,18 @@ export interface EcsFargateTaskTerminationDetectionEventRuleProps extends RulePr
 }
 
 /**
+ * Options for {@link EcsFargateTaskTerminationAlertInput} presets.
+ */
+export interface EcsFargateTaskTerminationAlertInputOptions {
+  /**
+   * Heading used by the formatted alert.
+   *
+   * @default EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE
+   */
+  readonly alertMessage?: string;
+}
+
+/**
  * Formatted {@link RuleTargetInput} presets for ECS/Fargate task failure alerts.
  *
  * Each input extracts the cluster ARN, task group, task definition ARN,
@@ -1243,23 +1255,23 @@ export class EcsFargateTaskTerminationAlertInput {
   /**
    * Multiline text for Amazon SNS and other string targets.
    *
-   * @param alertMessage - Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
    * @returns Target input that EventBridge fills from the matched event.
-   * @throws Error if `alertMessage` is an empty string.
+   * @throws Error if `options.alertMessage` is an empty string.
    */
-  public static forText(alertMessage?: string): RuleTargetInput {
-    return RuleTargetInput.fromMultilineText(buildAlertText(resolveAlertMessage(alertMessage)));
+  public static forText(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    return RuleTargetInput.fromMultilineText(buildAlertText(resolveAlertMessage(options?.alertMessage)));
   }
 
   /**
    * JSON object for AWS Lambda and other structured targets.
    *
-   * @param alertMessage - Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
    * @returns Target input that EventBridge fills from the matched event.
-   * @throws Error if `alertMessage` is an empty string.
+   * @throws Error if `options.alertMessage` is an empty string.
    */
-  public static forJson(alertMessage?: string): RuleTargetInput {
-    const resolved = resolveAlertMessage(alertMessage);
+  public static forJson(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    const resolved = resolveAlertMessage(options?.alertMessage);
 
     return RuleTargetInput.fromObject({
       alertMessage: resolved,
@@ -1281,12 +1293,12 @@ export class EcsFargateTaskTerminationAlertInput {
    * Publish this payload to an SNS topic that a Chatbot channel configuration
    * already uses.
    *
-   * @param alertMessage - Title, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
    * @returns Target input that EventBridge fills from the matched event.
-   * @throws Error if `alertMessage` is an empty string.
+   * @throws Error if `options.alertMessage` is an empty string.
    */
-  public static forChatbot(alertMessage?: string): RuleTargetInput {
-    const resolved = resolveAlertMessage(alertMessage);
+  public static forChatbot(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    const resolved = resolveAlertMessage(options?.alertMessage);
 
     return RuleTargetInput.fromObject({
       version: CHATBOT_NOTIFICATION_VERSION,
@@ -1417,7 +1429,7 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
    * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
    */
   public alertTextInput(): RuleTargetInput {
-    return EcsFargateTaskTerminationAlertInput.forText(this.alertMessage);
+    return EcsFargateTaskTerminationAlertInput.forText({ alertMessage: this.alertMessage });
   }
 
   /**
@@ -1426,7 +1438,7 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
    * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
    */
   public alertJsonInput(): RuleTargetInput {
-    return EcsFargateTaskTerminationAlertInput.forJson(this.alertMessage);
+    return EcsFargateTaskTerminationAlertInput.forJson({ alertMessage: this.alertMessage });
   }
 
   /**
@@ -1435,7 +1447,7 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
    * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
    */
   public alertChatbotInput(): RuleTargetInput {
-    return EcsFargateTaskTerminationAlertInput.forChatbot(this.alertMessage);
+    return EcsFargateTaskTerminationAlertInput.forChatbot({ alertMessage: this.alertMessage });
   }
 
   /**

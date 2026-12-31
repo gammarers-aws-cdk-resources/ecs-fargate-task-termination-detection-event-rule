@@ -143,7 +143,7 @@ describe('alert targets', () => {
     ['forChatbot', EcsFargateTaskTerminationAlertInput.forChatbot],
   ] as const)('should throw when %s receives an empty alertMessage', (_name, factory) => {
     expect(() => {
-      factory('');
+      factory({ alertMessage: '' });
     }).toThrow('alertMessage must not be empty.');
   });
 
