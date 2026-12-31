@@ -22,10 +22,13 @@ An AWS CDK construct that creates an Amazon EventBridge rule for unexpected ECS 
 - Optionally limits that scope to services, a raw task group, a task definition, or named containers
 - Ignores extra container exit codes in addition to `0`
 - Defines its own `eventPattern` (`props.eventPattern` is not allowed)
+- Sends a formatted alert to SNS or Chatbot with `addSnsTarget` and `addChatbotTarget`
 
 ## How it works
 
 Create `EcsFargateTaskTerminationDetectionEventRule` with a cluster and add an EventBridge target, such as an SNS topic. Pass `cluster`, `clusterArn`, or `clusterArns`. When only `service` is set, the rule uses that service's cluster. The rule then receives `ECS Task State Change` events for those clusters when `launchType` is `FARGATE` and `lastStatus` is `STOPPED`. The default `detectionMode` is `ALL_FAILURES`.
+
+`addSnsTarget` sends multiline alert text. `addChatbotTarget` sends an Amazon Q / AWS Chatbot custom notification to an SNS topic that the channel configuration already uses. Both include the cluster ARN, task group, task definition ARN, `stopCode`, `stoppedReason`, the first container name and `exitCode`, the task ARN, and a console URL. `alertMessage` sets the heading. `addTarget` and constructor `targets` still send the full ECS event. `alertJsonInput` is the same fields as a JSON object for Lambda and other structured targets.
 
 EC2 and EXTERNAL tasks in the same cluster do not match. Fargate Spot tasks still match, because their `launchType` remains `FARGATE` (`capacityProviderName` is `FARGATE_SPOT`). On the non-zero exit branch, `stopCode` `UserInitiated` and `SpotInterruption` are excluded. Scale-in and rolling replacement stay excluded by the `stoppedReason` prefix `Scaling activity initiated by`, including when `stopCode` is `ServiceSchedulerInitiated`. An event with no `stopCode` uses the `stoppedReason` prefixes alone. A startup failure matches `stopCode` `TaskFailedToStart`. The startup `stoppedReason` prefixes match only when `stopCode` is absent.
 
@@ -76,6 +79,7 @@ These operational stops are ignored on the non-zero `exitCode` branch. Startup-f
 - Exit `143` (SIGTERM) still matches unless you list it in `ignoredExitCodes`. `TerminationNotice` (task retirement or a platform update) also still matches. Extend `excludedStopCodes` or `excludedStoppedReasonPrefixes` when those events are noise.
 - `containerNames` matches one named container. A sidecar exit does not match when the list contains only the application container.
 - Health-check replacements (`Task failed ELB health checks`, container health checks) are treated as failures when they produce a non-zero `exitCode`. They are not in the default exclusion set. Adding `EcsTaskStopCode.SERVICE_SCHEDULER_INITIATED` to `excludedStopCodes` excludes them together with scale-in.
+- Formatted alerts read `containers[0]`. A failure in a later container still matches the rule, and the alert shows the first container. A missing field, such as `exitCode` on a startup failure, is left out of the transformed input.
 
 ## Installation
 
@@ -105,7 +109,6 @@ Add the rule to a stack and send unexpected task-termination events to an SNS to
 
 ```typescript
 import { App, Stack } from 'aws-cdk-lib';
-import { SnsTopic } from 'aws-cdk-lib/aws-events-targets';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EcsFargateTaskTerminationDetectionEventRule } from 'ecs-fargate-task-termination-detection-event-rule';
 
@@ -125,7 +128,7 @@ const rule = new EcsFargateTaskTerminationDetectionEventRule(stack, 'EcsFargateT
   description: 'Detect unexpected ECS/Fargate task terminations.',
   clusterArn,
 });
-rule.addTarget(new SnsTopic(alertTopic));
+rule.addSnsTarget(alertTopic);
 
 app.synth();
 ```
@@ -136,12 +139,14 @@ Deploy checklist:
 2. Replace `clusterArn` with the ARN of your cluster. Deploy the stack to the same account and Region as that cluster, because ECS events are delivered in the Region where the tasks run.
 3. From the CDK app, run `npx cdk deploy ExampleStack`.
 
-You can also pass `targets` in the constructor (`RuleProps`) instead of calling `addTarget`.
+`addTarget` and constructor `targets` send the full ECS event. Use `addSnsTarget` when the topic should receive the formatted alert text.
 
 ### Common customizations
 
 ```typescript
 import { Cluster } from 'aws-cdk-lib/aws-ecs';
+import { LambdaFunction, SnsTopic } from 'aws-cdk-lib/aws-events-targets';
+import { type IFunction } from 'aws-cdk-lib/aws-lambda';
 import {
   DefaultExcludedStopCodes,
   DefaultExcludedStoppedReasonPrefixes,
@@ -225,6 +230,22 @@ const extendedExclusionsRule = new EcsFargateTaskTerminationDetectionEventRule(s
     'Task stopped due to a platform version update',
   ],
 });
+
+// Chatbot custom notification. Register alertTopic on the channel configuration first.
+const chatbotRule = new EcsFargateTaskTerminationDetectionEventRule(stack, 'ChatbotRule', {
+  clusterArn,
+  alertMessage: 'Checkout task failed',
+});
+chatbotRule.addChatbotTarget(alertTopic);
+
+// JSON alert object for Lambda
+declare const alertHandler: IFunction;
+const lambdaRule = new EcsFargateTaskTerminationDetectionEventRule(stack, 'LambdaRule', {
+  clusterArn,
+});
+lambdaRule.addTarget(new LambdaFunction(alertHandler, {
+  event: lambdaRule.alertJsonInput(),
+}));
 ```
 
 ## Options
@@ -247,7 +268,8 @@ Set one of `cluster`, `clusterArn`, or `clusterArns`. When `service` is set and 
 | `excludedStopCodes` | No | `DefaultExcludedStopCodes.ALL` | `stopCode` values excluded from non-zero exit-code matching when the event has a `stopCode`. The default is `UserInitiated` and `SpotInterruption`. Pass a new array to replace the default set, spread `DefaultExcludedStopCodes.ALL` and append `EcsTaskStopCode` values to extend it, or pass `[]` to disable this filter. Must not contain empty strings. `ALL` is frozen. Spread it to extend the set. Mutating it throws. |
 | `excludedStoppedReasonPrefixes` | No | `DefaultExcludedStoppedReasonPrefixes.ALL` | `stoppedReason` prefixes excluded from non-zero exit-code matching. Applied together with `excludedStopCodes` when `stopCode` is present, and alone when `stopCode` is absent. Pass a new array to replace the default set, spread `DefaultExcludedStoppedReasonPrefixes.ALL` to extend it, or pass `[]` to disable prefix exclusion. Must not contain empty strings. `ALL` is frozen. Spread it to extend the set. Mutating it throws. |
 | `startupFailureStoppedReasonPrefixes` | No | `DefaultStartupFailureStoppedReasonPrefixes.ALL` | `stoppedReason` prefixes that match a startup failure when `stopCode` is absent. The default includes `CannotPullContainerError`, `ResourceInitializationError`, `CannotStartContainerError`, and `Task failed to start`. `stopCode` `TaskFailedToStart` matches even when this list is empty. Spread `DefaultStartupFailureStoppedReasonPrefixes.ALL` to extend it. Must not contain empty strings. `ALL` is frozen. Spread it to extend the set. Mutating it throws. |
-| Other `RuleProps` | No | | For example `description`, `enabled`, `ruleName`, and `targets`. |
+| `alertMessage` | No | `ECS Fargate task failed` | Heading used by `addSnsTarget`, `addChatbotTarget`, `alertTextInput`, `alertJsonInput`, and `alertChatbotInput`. Must not be empty. |
+| Other `RuleProps` | No | | For example `description`, `enabled`, `ruleName`, and `targets`. `targets` receive the full ECS event. |
 | `eventPattern` | | | Not supported. The construct always defines its own `eventPattern` and throws if one is provided. |
 
 ## API

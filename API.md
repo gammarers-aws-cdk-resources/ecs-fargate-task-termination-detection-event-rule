@@ -26,6 +26,10 @@ Optional `serviceName`, `serviceNames`, `service`, `group`, `taskDefinitionArn`,
 and `containerNames` narrow that scope further. `ignoredExitCodes` drops more
 exit codes on the non-zero exit branch.
 
+{@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and
+{@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget} send a
+formatted alert. {@link Rule.addTarget} and `targets` still send the full event.
+
 #### Initializers <a name="Initializers" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.Initializer"></a>
 
 ```typescript
@@ -77,6 +81,11 @@ Set `cluster`, `clusterArn`, `clusterArns`, or `service`.
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.applyRemovalPolicy">applyRemovalPolicy</a></code> | Apply the given removal policy to this resource. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addEventPattern">addEventPattern</a></code> | Adds an event pattern filter to this rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addTarget">addTarget</a></code> | Adds a target to the rule. The abstract class RuleTarget can be extended to define new targets. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget">addChatbotTarget</a></code> | Adds an SNS topic that receives a Chatbot custom notification. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget">addSnsTarget</a></code> | Adds an SNS topic that receives the formatted alert text. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertChatbotInput">alertChatbotInput</a></code> | Chatbot custom-notification alert for this rule. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertJsonInput">alertJsonInput</a></code> | Formatted JSON alert object for this rule. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertTextInput">alertTextInput</a></code> | Formatted multiline alert text for this rule. |
 
 ---
 
@@ -191,6 +200,64 @@ No-op if target is undefined.
 - *Type:* aws-cdk-lib.aws_events.IRuleTarget
 
 ---
+
+##### `addChatbotTarget` <a name="addChatbotTarget" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget"></a>
+
+```typescript
+public addChatbotTarget(topic: ITopic): void
+```
+
+Adds an SNS topic that receives a Chatbot custom notification.
+
+The topic must already be registered on the Chatbot channel configuration.
+
+###### `topic`<sup>Required</sup> <a name="topic" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget.parameter.topic"></a>
+
+- *Type:* aws-cdk-lib.aws_sns.ITopic
+
+Topic that receives the Chatbot payload.
+
+---
+
+##### `addSnsTarget` <a name="addSnsTarget" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget"></a>
+
+```typescript
+public addSnsTarget(topic: ITopic): void
+```
+
+Adds an SNS topic that receives the formatted alert text.
+
+###### `topic`<sup>Required</sup> <a name="topic" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget.parameter.topic"></a>
+
+- *Type:* aws-cdk-lib.aws_sns.ITopic
+
+Topic that receives the alert.
+
+---
+
+##### `alertChatbotInput` <a name="alertChatbotInput" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertChatbotInput"></a>
+
+```typescript
+public alertChatbotInput(): RuleTargetInput
+```
+
+Chatbot custom-notification alert for this rule.
+
+##### `alertJsonInput` <a name="alertJsonInput" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertJsonInput"></a>
+
+```typescript
+public alertJsonInput(): RuleTargetInput
+```
+
+Formatted JSON alert object for this rule.
+
+##### `alertTextInput` <a name="alertTextInput" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertTextInput"></a>
+
+```typescript
+public alertTextInput(): RuleTargetInput
+```
+
+Formatted multiline alert text for this rule.
 
 #### Static Functions <a name="Static Functions" id="Static Functions"></a>
 
@@ -431,6 +498,7 @@ const ecsFargateTaskTerminationDetectionEventRuleProps: EcsFargateTaskTerminatio
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.role">role</a></code> | <code>aws-cdk-lib.interfaces.aws_iam.IRoleRef</code> | The role that is used for target invocation. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.schedule">schedule</a></code> | <code>aws-cdk-lib.aws_events.Schedule</code> | The schedule or rate (frequency) that determines when EventBridge runs the rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.targets">targets</a></code> | <code>aws-cdk-lib.aws_events.IRuleTarget[]</code> | Targets to invoke when this rule matches an event. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.alertMessage">alertMessage</a></code> | <code>string</code> | Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.cluster">cluster</a></code> | <code>aws-cdk-lib.aws_ecs.ICluster</code> | ECS cluster to monitor. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.clusterArn">clusterArn</a></code> | <code>string</code> | ARN of one ECS cluster to monitor. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.clusterArns">clusterArns</a></code> | <code>string[]</code> | ARNs of the ECS clusters to monitor. |
@@ -582,6 +650,24 @@ Targets to invoke when this rule matches an event.
 
 Input will be the full matched event. If you wish to specify custom
 target input, use `addTarget(target[, inputOptions])`.
+
+---
+
+##### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.alertMessage"></a>
+
+```typescript
+public readonly alertMessage: string;
+```
+
+- *Type:* string
+- *Default:* 'ECS Fargate task failed'
+
+Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}.
+
+Also used by {@link EcsFargateTaskTerminationDetectionEventRule.alertTextInput},
+{@link EcsFargateTaskTerminationDetectionEventRule.alertJsonInput}, and
+{@link EcsFargateTaskTerminationDetectionEventRule.alertChatbotInput}.
+Must not be empty.
 
 ---
 
@@ -1141,6 +1227,117 @@ public readonly TASK_FAILED_TO_START: string;
 - *Type:* string
 
 Generic "task failed to start" wording used when `stopCode` was not set.
+
+---
+
+### EcsFargateTaskTerminationAlertInput <a name="EcsFargateTaskTerminationAlertInput" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput"></a>
+
+Formatted {@link RuleTargetInput} presets for ECS/Fargate task failure alerts.
+
+Each input extracts the cluster ARN, task group, task definition ARN,
+`stopCode`, `stoppedReason`, the first container name and `exitCode`, the
+task ARN, and a console URL. A missing event field is omitted from the
+transformed input.
+
+#### Initializers <a name="Initializers" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.Initializer"></a>
+
+```typescript
+import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
+
+new EcsFargateTaskTerminationAlertInput()
+```
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+
+---
+
+
+#### Static Functions <a name="Static Functions" id="Static Functions"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forChatbot">forChatbot</a></code> | Amazon Q / AWS Chatbot custom-notification JSON. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forJson">forJson</a></code> | JSON object for AWS Lambda and other structured targets. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forText">forText</a></code> | Multiline text for Amazon SNS and other string targets. |
+
+---
+
+##### `forChatbot` <a name="forChatbot" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forChatbot"></a>
+
+```typescript
+import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
+
+EcsFargateTaskTerminationAlertInput.forChatbot(alertMessage?: string)
+```
+
+Amazon Q / AWS Chatbot custom-notification JSON.
+
+Publish this payload to an SNS topic that a Chatbot channel configuration
+already uses.
+
+###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forChatbot.parameter.alertMessage"></a>
+
+- *Type:* string
+
+Title, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+
+---
+
+##### `forJson` <a name="forJson" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forJson"></a>
+
+```typescript
+import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
+
+EcsFargateTaskTerminationAlertInput.forJson(alertMessage?: string)
+```
+
+JSON object for AWS Lambda and other structured targets.
+
+###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forJson.parameter.alertMessage"></a>
+
+- *Type:* string
+
+Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+
+---
+
+##### `forText` <a name="forText" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forText"></a>
+
+```typescript
+import { EcsFargateTaskTerminationAlertInput } from 'ecs-fargate-task-termination-detection-event-rule'
+
+EcsFargateTaskTerminationAlertInput.forText(alertMessage?: string)
+```
+
+Multiline text for Amazon SNS and other string targets.
+
+###### `alertMessage`<sup>Optional</sup> <a name="alertMessage" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.forText.parameter.alertMessage"></a>
+
+- *Type:* string
+
+Heading, or `undefined` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+
+---
+
+
+#### Constants <a name="Constants" id="Constants"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.property.DEFAULT_ALERT_MESSAGE">DEFAULT_ALERT_MESSAGE</a></code> | <code>string</code> | Default heading used when `alertMessage` is omitted. |
+
+---
+
+##### `DEFAULT_ALERT_MESSAGE`<sup>Required</sup> <a name="DEFAULT_ALERT_MESSAGE" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationAlertInput.property.DEFAULT_ALERT_MESSAGE"></a>
+
+```typescript
+public readonly DEFAULT_ALERT_MESSAGE: string;
+```
+
+- *Type:* string
+
+Default heading used when `alertMessage` is omitted.
 
 ---
 
