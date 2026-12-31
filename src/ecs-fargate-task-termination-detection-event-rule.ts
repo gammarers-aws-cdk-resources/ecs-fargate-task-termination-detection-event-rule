@@ -1,5 +1,5 @@
 import { type IBaseService, type ICluster, LaunchType } from 'aws-cdk-lib/aws-ecs';
-import { EventField, EventPattern, Rule, RuleProps, RuleTargetInput } from 'aws-cdk-lib/aws-events';
+import { EventField, Rule, RuleTargetInput, type EventPattern, type RuleProps } from 'aws-cdk-lib/aws-events';
 import { SnsTopic } from 'aws-cdk-lib/aws-events-targets';
 import { type ITopic } from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
