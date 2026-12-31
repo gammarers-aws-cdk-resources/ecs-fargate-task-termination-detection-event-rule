@@ -10,19 +10,13 @@
  */
 
 /**
- * Content filter key that matches every value except the given one.
+ * EventBridge content filter keys used by this matcher.
  */
-const ANYTHING_BUT_FILTER = 'anything-but';
-
-/**
- * Content filter key that matches a string prefix.
- */
-const PREFIX_FILTER = 'prefix';
-
-/**
- * Content filter key that matches whether a field is present.
- */
-const EXISTS_FILTER = 'exists';
+const EVENT_PATTERN_FILTER = Object.freeze({
+  ANYTHING_BUT: 'anything-but',
+  PREFIX: 'prefix',
+  EXISTS: 'exists',
+} as const);
 
 /**
  * Key that matches when any one of its branches matches.
@@ -32,7 +26,11 @@ const OR_OPERATOR = '$or';
 /**
  * Keys that mark an object as a content filter instead of a nested pattern.
  */
-const FILTER_KEYS = new Set([PREFIX_FILTER, ANYTHING_BUT_FILTER, EXISTS_FILTER]);
+const FILTER_KEYS = new Set([
+  EVENT_PATTERN_FILTER.PREFIX,
+  EVENT_PATTERN_FILTER.ANYTHING_BUT,
+  EVENT_PATTERN_FILTER.EXISTS,
+]);
 
 /**
  * Returns whether `value` is a plain object (not `null` and not an array).
@@ -88,7 +86,7 @@ const readStringList = (value: unknown): string[] | undefined => {
  * @returns `true` when the value is not excluded.
  */
 const matchesAnythingBut = (eventValue: unknown, matcher: unknown): boolean => {
-  const prefixes = isRecord(matcher) ? readStringList(matcher[PREFIX_FILTER]) : undefined;
+  const prefixes = isRecord(matcher) ? readStringList(matcher[EVENT_PATTERN_FILTER.PREFIX]) : undefined;
   if (prefixes) {
     return typeof eventValue === 'string' && prefixes.every((prefix) => !eventValue.startsWith(prefix));
   }
@@ -114,7 +112,7 @@ const matchesMissingField = (pattern: unknown): boolean => {
   }
 
   return pattern.some((item) => {
-    return isRecord(item) && Object.keys(item).length === 1 && item[EXISTS_FILTER] === false;
+    return isRecord(item) && Object.keys(item).length === 1 && item[EVENT_PATTERN_FILTER.EXISTS] === false;
   });
 };
 
@@ -126,15 +124,15 @@ const matchesMissingField = (pattern: unknown): boolean => {
  * @returns `true` when the filter matches.
  */
 const matchesFilter = (eventValue: unknown, filter: Record<string, unknown>): boolean => {
-  if (EXISTS_FILTER in filter) {
-    return filter[EXISTS_FILTER] === true;
+  if (EVENT_PATTERN_FILTER.EXISTS in filter) {
+    return filter[EVENT_PATTERN_FILTER.EXISTS] === true;
   }
 
-  if (ANYTHING_BUT_FILTER in filter) {
-    return matchesAnythingBut(eventValue, filter[ANYTHING_BUT_FILTER]);
+  if (EVENT_PATTERN_FILTER.ANYTHING_BUT in filter) {
+    return matchesAnythingBut(eventValue, filter[EVENT_PATTERN_FILTER.ANYTHING_BUT]);
   }
 
-  const prefix = filter[PREFIX_FILTER];
+  const prefix = filter[EVENT_PATTERN_FILTER.PREFIX];
   return typeof prefix === 'string'
     && typeof eventValue === 'string'
     && eventValue.startsWith(prefix);

@@ -30,19 +30,13 @@ const SUCCESSFUL_CONTAINER_EXIT_CODE = 0;
 const ECS_SERVICE_GROUP_PREFIX = 'service:';
 
 /**
- * EventBridge content filter key that matches every value except the given one.
+ * EventBridge content filter keys used in this construct's event pattern.
  */
-const ANYTHING_BUT_FILTER = 'anything-but';
-
-/**
- * EventBridge content filter key that matches a string prefix.
- */
-const PREFIX_FILTER = 'prefix';
-
-/**
- * EventBridge content filter key that matches whether a field is present.
- */
-const EXISTS_FILTER = 'exists';
+const EVENT_PATTERN_FILTER = Object.freeze({
+  ANYTHING_BUT: 'anything-but',
+  PREFIX: 'prefix',
+  EXISTS: 'exists',
+} as const);
 
 /**
  * EventBridge key that matches when any one of its branches matches.
@@ -90,8 +84,8 @@ const CHATBOT_TEXT_TYPE = 'client-markdown';
  * EventBridge `anything-but` prefix matcher for `stoppedReason`.
  */
 interface StoppedReasonPrefixExclusion {
-  readonly [ANYTHING_BUT_FILTER]: {
-    readonly [PREFIX_FILTER]: string[];
+  readonly [EVENT_PATTERN_FILTER.ANYTHING_BUT]: {
+    readonly [EVENT_PATTERN_FILTER.PREFIX]: string[];
   };
 }
 
@@ -294,7 +288,7 @@ const buildStoppedReasonExclusion = (
   }
 
   return {
-    [ANYTHING_BUT_FILTER]: { [PREFIX_FILTER]: prefixes },
+    [EVENT_PATTERN_FILTER.ANYTHING_BUT]: { [EVENT_PATTERN_FILTER.PREFIX]: prefixes },
   };
 };
 
@@ -355,7 +349,7 @@ const buildExitContainers = (
 ): Record<string, unknown> => {
   return {
     ...(containerNames === undefined ? {} : { name: [...containerNames] }),
-    exitCode: [{ [ANYTHING_BUT_FILTER]: exitCodes }],
+    exitCode: [{ [EVENT_PATTERN_FILTER.ANYTHING_BUT]: exitCodes }],
   };
 };
 
@@ -403,11 +397,11 @@ const buildNonZeroExitBranches = (options: {
   return [
     {
       ...withStopCode,
-      stopCode: [{ [ANYTHING_BUT_FILTER]: [...options.excludedStopCodes] }],
+      stopCode: [{ [EVENT_PATTERN_FILTER.ANYTHING_BUT]: [...options.excludedStopCodes] }],
     },
     {
       ...containers,
-      stopCode: [{ [EXISTS_FILTER]: false }],
+      stopCode: [{ [EVENT_PATTERN_FILTER.EXISTS]: false }],
       ...stoppedReason,
     },
   ];
@@ -469,8 +463,8 @@ const buildStartupBranches = (
     withStopCode,
     {
       ...containerFields,
-      stopCode: [{ [EXISTS_FILTER]: false }],
-      stoppedReason: prefixes.map((prefix) => ({ [PREFIX_FILTER]: prefix })),
+      stopCode: [{ [EVENT_PATTERN_FILTER.EXISTS]: false }],
+      stoppedReason: prefixes.map((prefix) => ({ [EVENT_PATTERN_FILTER.PREFIX]: prefix })),
     },
   ];
 };
