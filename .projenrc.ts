@@ -10,6 +10,7 @@ const project = new ProjenCdkConstructLibrary({
   devDeps: [
     '@gammarers/projen-projects@^0.8.1',
     '@aws-sdk/client-eventbridge@^3.1160.0',
+    '@smithy/node-http-handler@^4.14.2',
   ],
 });
 
