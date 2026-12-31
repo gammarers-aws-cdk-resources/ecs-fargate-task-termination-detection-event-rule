@@ -8,7 +8,7 @@ const project = new ProjenCdkConstructLibrary({
   npmTrustedPublishing: true,
   repositoryUrl: 'https://github.com/gammarers-aws-cdk-resources/ecs-fargate-task-termination-detection-event-rule.git',
   devDeps: [
-    '@gammarers/projen-projects@^0.8.1',
+    '@gammarers/projen-projects@^0.9.3',
     '@aws-sdk/client-eventbridge@^3.1160.0',
     '@smithy/node-http-handler@^4.14.2',
   ],
