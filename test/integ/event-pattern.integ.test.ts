@@ -22,12 +22,6 @@ import { eventMatchesPattern, readEventPattern } from '../match-event-pattern';
 const INVALID_EVENT_PATTERN_EXCEPTION = 'InvalidEventPatternException';
 
 /**
- * Total attempts per `send()`, including the first. The SDK retries throttling
- * and transient failures, so the tests add no retry of their own.
- */
-const MAX_ATTEMPTS = 3;
-
-/**
  * Time allowed to open a connection, in milliseconds.
  */
 const CONNECTION_TIMEOUT_MS = 5_000;
@@ -51,7 +45,6 @@ const EVENT_ENVELOPE = {
 
 // The region is not set here, so the SDK resolves it from the environment.
 const client = new EventBridgeClient({
-  maxAttempts: MAX_ATTEMPTS,
   requestHandler: {
     connectionTimeout: CONNECTION_TIMEOUT_MS,
     requestTimeout: REQUEST_TIMEOUT_MS,
