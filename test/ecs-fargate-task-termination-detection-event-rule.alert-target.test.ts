@@ -31,7 +31,7 @@ describe('alert targets', () => {
     const rule = new EcsFargateTaskTerminationDetectionEventRule(stack, 'Rule', {
       clusterArn: CLUSTER_ARN,
     });
-    rule.addSnsTarget(topic);
+    rule.addSNSTarget(topic);
 
     Template.fromStack(stack).hasResourceProperties('AWS::Events::Rule', {
       Targets: Match.arrayWith([
@@ -52,7 +52,7 @@ describe('alert targets', () => {
       clusterArn: CLUSTER_ARN,
       alertMessage: 'Checkout task failed',
     });
-    rule.addSnsTarget(topic);
+    rule.addSNSTarget(topic);
 
     Template.fromStack(stack).hasResourceProperties('AWS::Events::Rule', {
       Targets: Match.arrayWith([

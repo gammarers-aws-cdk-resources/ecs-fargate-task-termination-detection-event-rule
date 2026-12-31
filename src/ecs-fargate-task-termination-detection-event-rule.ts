@@ -1213,7 +1213,7 @@ export interface EcsFargateTaskTerminationDetectionEventRuleProps extends RulePr
   readonly startupFailureStoppedReasonPrefixes?: string[];
 
   /**
-   * Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget}
+   * Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget}
    * and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}.
    *
    * Also used by {@link EcsFargateTaskTerminationDetectionEventRule.alertTextInput},
@@ -1324,7 +1324,7 @@ export class EcsFargateTaskTerminationAlertInput {
  * and `containerNames` narrow that scope further. `ignoredExitCodes` drops more
  * exit codes on the non-zero exit branch.
  *
- * {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and
+ * {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget} and
  * {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget} send a
  * formatted alert. {@link Rule.addTarget} and `targets` still send the full event.
  */
@@ -1443,7 +1443,7 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
    *
    * @param topic - Topic that receives the alert.
    */
-  public addSnsTarget(topic: ITopic): void {
+  public addSNSTarget(topic: ITopic): void {
     this.addTarget(new SnsTopic(topic, {
       message: this.alertTextInput(),
     }));

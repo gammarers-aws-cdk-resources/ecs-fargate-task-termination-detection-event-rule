@@ -26,7 +26,7 @@ Optional `serviceName`, `serviceNames`, `service`, `group`, `taskDefinitionArn`,
 and `containerNames` narrow that scope further. `ignoredExitCodes` drops more
 exit codes on the non-zero exit branch.
 
-{@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and
+{@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget} and
 {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget} send a
 formatted alert. {@link Rule.addTarget} and `targets` still send the full event.
 
@@ -82,7 +82,7 @@ Set `cluster`, `clusterArn`, `clusterArns`, or `service`.
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addEventPattern">addEventPattern</a></code> | Adds an event pattern filter to this rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addTarget">addTarget</a></code> | Adds a target to the rule. The abstract class RuleTarget can be extended to define new targets. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget">addChatbotTarget</a></code> | Adds an SNS topic that receives a Chatbot custom notification. |
-| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget">addSnsTarget</a></code> | Adds an SNS topic that receives the formatted alert text. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSNSTarget">addSNSTarget</a></code> | Adds an SNS topic that receives the formatted alert text. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertChatbotInput">alertChatbotInput</a></code> | Chatbot custom-notification alert for this rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertJsonInput">alertJsonInput</a></code> | Formatted JSON alert object for this rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.alertTextInput">alertTextInput</a></code> | Formatted multiline alert text for this rule. |
@@ -219,15 +219,15 @@ Topic that receives the Chatbot payload.
 
 ---
 
-##### `addSnsTarget` <a name="addSnsTarget" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget"></a>
+##### `addSNSTarget` <a name="addSNSTarget" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSNSTarget"></a>
 
 ```typescript
-public addSnsTarget(topic: ITopic): void
+public addSNSTarget(topic: ITopic): void
 ```
 
 Adds an SNS topic that receives the formatted alert text.
 
-###### `topic`<sup>Required</sup> <a name="topic" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSnsTarget.parameter.topic"></a>
+###### `topic`<sup>Required</sup> <a name="topic" id="ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRule.addSNSTarget.parameter.topic"></a>
 
 - *Type:* aws-cdk-lib.aws_sns.ITopic
 
@@ -498,7 +498,7 @@ const ecsFargateTaskTerminationDetectionEventRuleProps: EcsFargateTaskTerminatio
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.role">role</a></code> | <code>aws-cdk-lib.interfaces.aws_iam.IRoleRef</code> | The role that is used for target invocation. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.schedule">schedule</a></code> | <code>aws-cdk-lib.aws_events.Schedule</code> | The schedule or rate (frequency) that determines when EventBridge runs the rule. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.targets">targets</a></code> | <code>aws-cdk-lib.aws_events.IRuleTarget[]</code> | Targets to invoke when this rule matches an event. |
-| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.alertMessage">alertMessage</a></code> | <code>string</code> | Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}. |
+| <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.alertMessage">alertMessage</a></code> | <code>string</code> | Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.cluster">cluster</a></code> | <code>aws-cdk-lib.aws_ecs.ICluster</code> | ECS cluster to monitor. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.clusterArn">clusterArn</a></code> | <code>string</code> | ARN of one ECS cluster to monitor. |
 | <code><a href="#ecs-fargate-task-termination-detection-event-rule.EcsFargateTaskTerminationDetectionEventRuleProps.property.clusterArns">clusterArns</a></code> | <code>string[]</code> | ARNs of the ECS clusters to monitor. |
@@ -662,7 +662,7 @@ public readonly alertMessage: string;
 - *Type:* string
 - *Default:* 'ECS Fargate task failed'
 
-Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSnsTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}.
+Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget} and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}.
 
 Also used by {@link EcsFargateTaskTerminationDetectionEventRule.alertTextInput},
 {@link EcsFargateTaskTerminationDetectionEventRule.alertJsonInput}, and
