@@ -10,6 +10,7 @@
  * `AWS_DEFAULT_REGION`, or the shared AWS config file.
  */
 import { EventBridgeClient, TestEventPatternCommand } from '@aws-sdk/client-eventbridge';
+import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { CLUSTER_ARN, TEST_ACCOUNT_ID, TEST_REGION } from '../fixtures/constants';
 import { RULE_PROPS_CASES, SAMPLE_RULES } from '../fixtures/rule-props';
 import { createTemplate } from '../fixtures/synthesize';
@@ -20,12 +21,6 @@ import { eventMatchesPattern, readEventPattern } from '../match-event-pattern';
  * Exception name EventBridge returns for a pattern it rejects.
  */
 const INVALID_EVENT_PATTERN_EXCEPTION = 'InvalidEventPatternException';
-
-/**
- * Total attempts per `send()`, including the first. The SDK retries throttling
- * and transient failures, so the tests add no retry of their own.
- */
-const MAX_ATTEMPTS = 3;
 
 /**
  * Time allowed to open a connection, in milliseconds.
@@ -51,11 +46,10 @@ const EVENT_ENVELOPE = {
 
 // The region is not set here, so the SDK resolves it from the environment.
 const client = new EventBridgeClient({
-  maxAttempts: MAX_ATTEMPTS,
-  requestHandler: {
+  requestHandler: new NodeHttpHandler({
     connectionTimeout: CONNECTION_TIMEOUT_MS,
     requestTimeout: REQUEST_TIMEOUT_MS,
-  },
+  }),
 });
 
 /**

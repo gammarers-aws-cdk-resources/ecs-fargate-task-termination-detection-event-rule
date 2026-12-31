@@ -135,6 +135,7 @@ const ALL_FAILURES_DETAIL = {
  * @returns A partial service cast to the construct's input type.
  */
 const serviceDouble = (clusterArn: string, serviceName: string): IBaseService => {
+  // IBaseService has members this construct does not read. The cast locks the path that uses serviceName and clusterArn.
   return {
     serviceName,
     cluster: { clusterArn },

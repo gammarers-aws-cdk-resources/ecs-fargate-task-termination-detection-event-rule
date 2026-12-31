@@ -1,5 +1,7 @@
 import { type IBaseService, type ICluster, LaunchType } from 'aws-cdk-lib/aws-ecs';
-import { EventPattern, Rule, RuleProps } from 'aws-cdk-lib/aws-events';
+import { EventField, Rule, RuleTargetInput, type EventPattern, type RuleProps } from 'aws-cdk-lib/aws-events';
+import { SnsTopic } from 'aws-cdk-lib/aws-events-targets';
+import { type ITopic } from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
 
 /**
@@ -28,19 +30,13 @@ const SUCCESSFUL_CONTAINER_EXIT_CODE = 0;
 const ECS_SERVICE_GROUP_PREFIX = 'service:';
 
 /**
- * EventBridge content filter key that matches every value except the given one.
+ * EventBridge content filter keys used in this construct's event pattern.
  */
-const ANYTHING_BUT_FILTER = 'anything-but';
-
-/**
- * EventBridge content filter key that matches a string prefix.
- */
-const PREFIX_FILTER = 'prefix';
-
-/**
- * EventBridge content filter key that matches whether a field is present.
- */
-const EXISTS_FILTER = 'exists';
+const EVENT_PATTERN_FILTER = Object.freeze({
+  ANYTHING_BUT: 'anything-but',
+  PREFIX: 'prefix',
+  EXISTS: 'exists',
+} as const);
 
 /**
  * EventBridge key that matches when any one of its branches matches.
@@ -48,11 +44,48 @@ const EXISTS_FILTER = 'exists';
 const OR_OPERATOR = '$or';
 
 /**
+ * Default heading used by the formatted alert target inputs.
+ */
+const DEFAULT_ALERT_MESSAGE = 'ECS Fargate task failed';
+
+/**
+ * JSON paths read from an `ECS Task State Change` event for alert inputs.
+ *
+ * Container fields use the first container. EventBridge input transformation
+ * supports array indices.
+ */
+const ALERT_EVENT_PATH = Object.freeze({
+  CLUSTER_ARN: '$.detail.clusterArn',
+  GROUP: '$.detail.group',
+  TASK_DEFINITION_ARN: '$.detail.taskDefinitionArn',
+  STOP_CODE: '$.detail.stopCode',
+  STOPPED_REASON: '$.detail.stoppedReason',
+  CONTAINER_NAME: '$.detail.containers[0].name',
+  EXIT_CODE: '$.detail.containers[0].exitCode',
+  TASK_ARN: '$.detail.taskArn',
+} as const);
+
+/**
+ * Chatbot custom-notification schema version.
+ */
+const CHATBOT_NOTIFICATION_VERSION = '1.0';
+
+/**
+ * Chatbot custom-notification source value.
+ */
+const CHATBOT_NOTIFICATION_SOURCE = 'custom';
+
+/**
+ * Chatbot text type that renders markdown in the chat client.
+ */
+const CHATBOT_TEXT_TYPE = 'client-markdown';
+
+/**
  * EventBridge `anything-but` prefix matcher for `stoppedReason`.
  */
 interface StoppedReasonPrefixExclusion {
-  readonly [ANYTHING_BUT_FILTER]: {
-    readonly [PREFIX_FILTER]: string[];
+  readonly [EVENT_PATTERN_FILTER.ANYTHING_BUT]: {
+    readonly [EVENT_PATTERN_FILTER.PREFIX]: string[];
   };
 }
 
@@ -255,7 +288,7 @@ const buildStoppedReasonExclusion = (
   }
 
   return {
-    [ANYTHING_BUT_FILTER]: { [PREFIX_FILTER]: prefixes },
+    [EVENT_PATTERN_FILTER.ANYTHING_BUT]: { [EVENT_PATTERN_FILTER.PREFIX]: prefixes },
   };
 };
 
@@ -316,7 +349,7 @@ const buildExitContainers = (
 ): Record<string, unknown> => {
   return {
     ...(containerNames === undefined ? {} : { name: [...containerNames] }),
-    exitCode: [{ [ANYTHING_BUT_FILTER]: exitCodes }],
+    exitCode: [{ [EVENT_PATTERN_FILTER.ANYTHING_BUT]: exitCodes }],
   };
 };
 
@@ -364,11 +397,11 @@ const buildNonZeroExitBranches = (options: {
   return [
     {
       ...withStopCode,
-      stopCode: [{ [ANYTHING_BUT_FILTER]: [...options.excludedStopCodes] }],
+      stopCode: [{ [EVENT_PATTERN_FILTER.ANYTHING_BUT]: [...options.excludedStopCodes] }],
     },
     {
       ...containers,
-      stopCode: [{ [EXISTS_FILTER]: false }],
+      stopCode: [{ [EVENT_PATTERN_FILTER.EXISTS]: false }],
       ...stoppedReason,
     },
   ];
@@ -430,8 +463,8 @@ const buildStartupBranches = (
     withStopCode,
     {
       ...containerFields,
-      stopCode: [{ [EXISTS_FILTER]: false }],
-      stoppedReason: prefixes.map((prefix) => ({ [PREFIX_FILTER]: prefix })),
+      stopCode: [{ [EVENT_PATTERN_FILTER.EXISTS]: false }],
+      stoppedReason: prefixes.map((prefix) => ({ [EVENT_PATTERN_FILTER.PREFIX]: prefix })),
     },
   ];
 };
@@ -731,6 +764,55 @@ const buildEventPattern = (options: EventPatternOptions): EventPattern => {
       ignoredExitCodes: resolveIgnoredExitCodes(options.ignoredExitCodes),
     }),
   };
+};
+
+/**
+ * Resolves the alert heading, defaulting to {@link DEFAULT_ALERT_MESSAGE}.
+ *
+ * @param alertMessage - Caller-supplied heading, or `undefined` for the default.
+ * @returns Heading placed on formatted alert inputs.
+ * @throws Error if `alertMessage` is an empty string.
+ */
+const resolveAlertMessage = (alertMessage: string | undefined): string => {
+  if (alertMessage === undefined) {
+    return DEFAULT_ALERT_MESSAGE;
+  }
+
+  if (alertMessage.length === 0) {
+    throw new Error('alertMessage must not be empty.');
+  }
+
+  return alertMessage;
+};
+
+/**
+ * Builds the console URL that opens the stopped task.
+ *
+ * @returns URL with EventBridge fields for Region and task ARN.
+ */
+const alertConsoleURL = (): string => {
+  return `https://${EventField.region}.console.aws.amazon.com/go/view?arn=${EventField.fromPath(ALERT_EVENT_PATH.TASK_ARN)}`;
+};
+
+/**
+ * Builds the multiline alert body shared by text and Chatbot inputs.
+ *
+ * @param alertMessage - Heading placed on the first line.
+ * @returns Alert text with EventBridge field placeholders.
+ */
+const buildAlertText = (alertMessage: string): string => {
+  return [
+    alertMessage,
+    `Cluster: ${EventField.fromPath(ALERT_EVENT_PATH.CLUSTER_ARN)}`,
+    `Group: ${EventField.fromPath(ALERT_EVENT_PATH.GROUP)}`,
+    `Task definition: ${EventField.fromPath(ALERT_EVENT_PATH.TASK_DEFINITION_ARN)}`,
+    `Stop code: ${EventField.fromPath(ALERT_EVENT_PATH.STOP_CODE)}`,
+    `Stopped reason: ${EventField.fromPath(ALERT_EVENT_PATH.STOPPED_REASON)}`,
+    `Container: ${EventField.fromPath(ALERT_EVENT_PATH.CONTAINER_NAME)}`,
+    `Exit code: ${EventField.fromPath(ALERT_EVENT_PATH.EXIT_CODE)}`,
+    `Task: ${EventField.fromPath(ALERT_EVENT_PATH.TASK_ARN)}`,
+    `Console: ${alertConsoleURL()}`,
+  ].join('\n');
 };
 
 /**
@@ -1129,6 +1211,105 @@ export interface EcsFargateTaskTerminationDetectionEventRuleProps extends RulePr
    * @default DefaultStartupFailureStoppedReasonPrefixes.ALL
    */
   readonly startupFailureStoppedReasonPrefixes?: string[];
+
+  /**
+   * Heading used by {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget}
+   * and {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget}.
+   *
+   * Also used by {@link EcsFargateTaskTerminationDetectionEventRule.alertTextInput},
+   * {@link EcsFargateTaskTerminationDetectionEventRule.alertJsonInput}, and
+   * {@link EcsFargateTaskTerminationDetectionEventRule.alertChatbotInput}.
+   * Must not be empty.
+   *
+   * @default 'ECS Fargate task failed'
+   */
+  readonly alertMessage?: string;
+}
+
+/**
+ * Options for {@link EcsFargateTaskTerminationAlertInput} presets.
+ */
+export interface EcsFargateTaskTerminationAlertInputOptions {
+  /**
+   * Heading used by the formatted alert.
+   *
+   * @default EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE
+   */
+  readonly alertMessage?: string;
+}
+
+/**
+ * Formatted {@link RuleTargetInput} presets for ECS/Fargate task failure alerts.
+ *
+ * Each input extracts the cluster ARN, task group, task definition ARN,
+ * `stopCode`, `stoppedReason`, the first container name and `exitCode`, the
+ * task ARN, and a console URL. A missing event field is omitted from the
+ * transformed input.
+ */
+export class EcsFargateTaskTerminationAlertInput {
+  /**
+   * Default heading used when `alertMessage` is omitted.
+   */
+  public static readonly DEFAULT_ALERT_MESSAGE = DEFAULT_ALERT_MESSAGE;
+
+  /**
+   * Multiline text for Amazon SNS and other string targets.
+   *
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @returns Target input that EventBridge fills from the matched event.
+   * @throws Error if `options.alertMessage` is an empty string.
+   */
+  public static forText(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    return RuleTargetInput.fromMultilineText(buildAlertText(resolveAlertMessage(options?.alertMessage)));
+  }
+
+  /**
+   * JSON object for AWS Lambda and other structured targets.
+   *
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @returns Target input that EventBridge fills from the matched event.
+   * @throws Error if `options.alertMessage` is an empty string.
+   */
+  public static forJson(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    const resolved = resolveAlertMessage(options?.alertMessage);
+
+    return RuleTargetInput.fromObject({
+      alertMessage: resolved,
+      clusterArn: EventField.fromPath(ALERT_EVENT_PATH.CLUSTER_ARN),
+      group: EventField.fromPath(ALERT_EVENT_PATH.GROUP),
+      taskDefinitionArn: EventField.fromPath(ALERT_EVENT_PATH.TASK_DEFINITION_ARN),
+      stopCode: EventField.fromPath(ALERT_EVENT_PATH.STOP_CODE),
+      stoppedReason: EventField.fromPath(ALERT_EVENT_PATH.STOPPED_REASON),
+      containerName: EventField.fromPath(ALERT_EVENT_PATH.CONTAINER_NAME),
+      exitCode: EventField.fromPath(ALERT_EVENT_PATH.EXIT_CODE),
+      taskArn: EventField.fromPath(ALERT_EVENT_PATH.TASK_ARN),
+      consoleURL: alertConsoleURL(),
+    });
+  }
+
+  /**
+   * Amazon Q / AWS Chatbot custom-notification JSON.
+   *
+   * Publish this payload to an SNS topic that a Chatbot channel configuration
+   * already uses.
+   *
+   * @param options - Alert input options. Omit `alertMessage` for {@link EcsFargateTaskTerminationAlertInput.DEFAULT_ALERT_MESSAGE}.
+   * @returns Target input that EventBridge fills from the matched event.
+   * @throws Error if `options.alertMessage` is an empty string.
+   */
+  public static forChatbot(options?: EcsFargateTaskTerminationAlertInputOptions): RuleTargetInput {
+    const resolved = resolveAlertMessage(options?.alertMessage);
+
+    return RuleTargetInput.fromObject({
+      version: CHATBOT_NOTIFICATION_VERSION,
+      source: CHATBOT_NOTIFICATION_SOURCE,
+      content: {
+        textType: CHATBOT_TEXT_TYPE,
+        title: resolved,
+        description: buildAlertText(resolved),
+      },
+    });
+  }
 }
 
 /**
@@ -1154,8 +1335,17 @@ export interface EcsFargateTaskTerminationDetectionEventRuleProps extends RulePr
  * Optional `serviceName`, `serviceNames`, `service`, `group`, `taskDefinitionArn`,
  * and `containerNames` narrow that scope further. `ignoredExitCodes` drops more
  * exit codes on the non-zero exit branch.
+ *
+ * {@link EcsFargateTaskTerminationDetectionEventRule.addSNSTarget} and
+ * {@link EcsFargateTaskTerminationDetectionEventRule.addChatbotTarget} send a
+ * formatted alert. {@link Rule.addTarget} and `targets` still send the full event.
  */
 export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
+  /**
+   * Heading placed on formatted alert inputs.
+   */
+  private readonly alertMessage: string;
+
   /**
    * Creates a new {@link EcsFargateTaskTerminationDetectionEventRule}.
    *
@@ -1176,6 +1366,7 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
    * @throws Error if `props.excludedStopCodes`, `props.excludedStoppedReasonPrefixes`,
    *   or `props.startupFailureStoppedReasonPrefixes` contains an empty string.
    * @throws Error if `props.detectionMode` is unsupported.
+   * @throws Error if `props.alertMessage` is an empty string.
    */
   constructor(scope: Construct, id: string, props: EcsFargateTaskTerminationDetectionEventRuleProps) {
     const {
@@ -1194,12 +1385,15 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
       taskDefinitionArn,
       containerNames,
       ignoredExitCodes,
+      alertMessage,
       ...restProps
     } = props;
 
     if (providedEventPattern) {
       throw new Error('eventPattern is not allowed to be set for EcsFargateTaskTerminationDetectionEventRule.');
     }
+
+    const resolvedAlertMessage = resolveAlertMessage(alertMessage);
 
     super(scope, id, {
       ...restProps,
@@ -1225,5 +1419,58 @@ export class EcsFargateTaskTerminationDetectionEventRule extends Rule {
         },
       }),
     });
+
+    this.alertMessage = resolvedAlertMessage;
+  }
+
+  /**
+   * Formatted multiline alert text for this rule.
+   *
+   * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
+   */
+  public alertTextInput(): RuleTargetInput {
+    return EcsFargateTaskTerminationAlertInput.forText({ alertMessage: this.alertMessage });
+  }
+
+  /**
+   * Formatted JSON alert object for this rule.
+   *
+   * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
+   */
+  public alertJsonInput(): RuleTargetInput {
+    return EcsFargateTaskTerminationAlertInput.forJson({ alertMessage: this.alertMessage });
+  }
+
+  /**
+   * Chatbot custom-notification alert for this rule.
+   *
+   * @returns Target input that uses {@link EcsFargateTaskTerminationDetectionEventRuleProps.alertMessage}.
+   */
+  public alertChatbotInput(): RuleTargetInput {
+    return EcsFargateTaskTerminationAlertInput.forChatbot({ alertMessage: this.alertMessage });
+  }
+
+  /**
+   * Adds an SNS topic that receives the formatted alert text.
+   *
+   * @param topic - Topic that receives the alert.
+   */
+  public addSNSTarget(topic: ITopic): void {
+    this.addTarget(new SnsTopic(topic, {
+      message: this.alertTextInput(),
+    }));
+  }
+
+  /**
+   * Adds an SNS topic that receives a Chatbot custom notification.
+   *
+   * The topic must already be registered on the Chatbot channel configuration.
+   *
+   * @param topic - Topic that receives the Chatbot payload.
+   */
+  public addChatbotTarget(topic: ITopic): void {
+    this.addTarget(new SnsTopic(topic, {
+      message: this.alertChatbotInput(),
+    }));
   }
 }
